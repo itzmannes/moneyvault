@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MoneyVault - Road to 100k</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #ff9500;
+            --bg-deep: #0d1117;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --text-main: #ffffff;
+            --text-dim: #94a3b8;
+            --safe: #10b981;
+            --medium: #0ea5e9;
+            --high: #f43f5e;
+        }
+
+        body.light-mode {
+            --bg-deep: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(0, 0, 0, 0.05);
+            --glass-highlight: rgba(255, 255, 255, 1);
+            --text-main: #0f172a;
+            --text-dim: #64748b;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            margin: 0;
+            transition: background-color 0.5s ease, color 0.5s ease;
+            -webkit-tap-highlight-color: transparent;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(255, 149, 0, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(0, 122, 255, 0.05) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        .crystal-panel {
+            background: var(--glass);
+            backdrop-filter: blur(40px) saturate(160%);
+            -webkit-backdrop-filter: blur(40px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1), inset 0 1px 1px var(--glass-highlight);
+            transition: all 0.3s ease;
+        }
+
+        .text-gradient {
+            background: linear-gradient(180deg, var(--text-main) 0%, var(--text-dim) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-crystal {
+            background: rgba(120, 120, 120, 0.05);
+            border: 1px solid rgba(120, 120, 120, 0.1);
+            border-radius: 16px;
+            color: var(--text-main);
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-crystal:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(255, 149, 0, 0.05);
+        }
+
+        .risk-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .risk-dot:hover { transform: scale(1.3); }
+
+        .btn-action {
+            background: linear-gradient(135deg, #ff9500 0%, #ff5e00 100%);
+            border-radius: 18px;
+            color: white;
+            padding: 16px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            box-shadow: 0 10px 25px -5px rgba(255, 149, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-action:active { transform: scale(0.97); }
+
+        .allocation-container {
+            background: rgba(0, 0, 0, 0.1);
+            padding: 12px;
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .allocation-bar-track {
+            height: 8px;
+            border-radius: 10px;
+            display: flex;
+            overflow: hidden;
+            background: rgba(120, 120, 120, 0.05);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .allocation-segment {
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100%;
+        }
+
+        .theme-toggle-pill {
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-radius: 100px;
+            cursor: pointer;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .asset-icon-box {
+            width: 44px;
+            height: 44px;
+            background: rgba(120, 120, 120, 0.05);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        ::-webkit-scrollbar { display: none; }
+        .logo-glow { filter: drop-shadow(0 0 12px rgba(255, 149, 0, 0.4)); }
+        
+        @keyframes rotate-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .syncing { animation: rotate-slow 2s linear infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="max-w-xl w-full mx-auto px-6 pt-10 pb-6 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div id="vault-logo" class="w-12 h-12 crystal-panel flex items-center justify-center logo-glow">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff9500" stroke-width="2.5"><path d="M12 2L3 7V17L12 22L21 17V7L12 2Z"/><path d="M12 22V12"/><path d="M21 7L12 12L3 7"/></svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight">MoneyVault</h1>
+                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-[0.2em]">Road to 100k</p>
+            </div>
+        </div>
+        
+        <div class="text-right">
+            <div id="goal-percent" class="text-lg font-black leading-none">0%</div>
+            <div class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1">Ziel 100k</div>
+            <div class="w-24 h-1 bg-slate-800/50 rounded-full mt-1.5 overflow-hidden">
+                <div id="goal-bar" class="h-full bg-orange-500 transition-all duration-1000" style="width: 0%"></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-xl w-full mx-auto px-4 space-y-6 flex-grow">
+        
+        <!-- Total & Allocation -->
+        <section class="crystal-panel p-8 text-center">
+            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-2">Nettovermögen</p>
+            <div id="total-display" class="text-5xl font-extrabold tracking-tighter text-gradient mb-8">0,00 €</div>
+            
+            <div class="allocation-container">
+                <div class="flex justify-between text-[8px] font-black uppercase tracking-[0.15em] mb-2.5 px-1 opacity-70">
+                    <span style="color: var(--safe)">● Sicher</span>
+                    <span style="color: var(--medium)">● Ausgewogen</span>
+                    <span style="color: var(--high)">● Risiko</span>
+                </div>
+                <div class="allocation-bar-track">
+                    <div id="alloc-safe" class="allocation-segment" style="width: 0%; background: var(--safe)"></div>
+                    <div id="alloc-medium" class="allocation-segment" style="width: 0%; background: var(--medium)"></div>
+                    <div id="alloc-high" class="allocation-segment" style="width: 0%; background: var(--high)"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="crystal-panel p-6">
+            <h2 class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-6">Wachstumshistorie</h2>
+            <div class="h-44 w-full">
+                <canvas id="historyChart"></canvas>
+            </div>
+        </section>
+
+        <section class="crystal-panel p-6">
+            <h2 class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-6">Asset Verteilung</h2>
+            <div class="flex flex-col md:flex-row items-center gap-8">
+                <div class="w-32 h-32 flex-shrink-0">
+                    <canvas id="wealthChart"></canvas>
+                </div>
+                <div id="chart-legend" class="flex-grow w-full space-y-1.5"></div>
+            </div>
+        </section>
+
+        <!-- Positions Section -->
+        <section class="crystal-panel p-6 mb-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Aktive Positionen</h2>
+                <button id="add-row" class="text-[10px] font-bold text-orange-500 uppercase tracking-widest hover:opacity-70 transition-opacity">+ Hinzufügen</button>
+            </div>
+            <div id="asset-list" class="space-y-3 mb-8"></div>
+            
+            <button id="save-btn" class="btn-action w-full flex items-center justify-center gap-3">
+                <span id="btn-text">Tresor Synchronisieren</span>
+            </button>
+            <p id="sync-text" class="text-center text-[9px] font-bold text-slate-600 uppercase tracking-widest mt-4">System Online</p>
+        </section>
+    </main>
+
+    <!-- Footer with Toggle -->
+    <footer class="max-w-xl w-full mx-auto px-6 py-10 flex justify-center">
+        <div id="theme-btn" class="theme-toggle-pill hover:scale-105 active:scale-95">
+            <span class="text-[10px] font-bold uppercase tracking-widest opacity-50" id="theme-text">Dark Mode</span>
+            <div class="w-5 h-5 flex items-center justify-center">
+                <svg id="sun-icon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg id="moon-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'moneyvault-crystal';
+
+        const assetList = document.getElementById('asset-list');
+        const chartLegend = document.getElementById('chart-legend');
+        const totalDisplay = document.getElementById('total-display');
+        const syncText = document.getElementById('sync-text');
+        const goalPercentText = document.getElementById('goal-percent');
+        const goalBar = document.getElementById('goal-bar');
+        const saveBtn = document.getElementById('save-btn');
+        const vaultLogo = document.getElementById('vault-logo');
+        const themeBtn = document.getElementById('theme-btn');
+        
+        const COLORS = ['#ff9500', '#0ea5e9', '#10b981', '#6366f1', '#f43f5e', '#a855f7', '#64748b'];
+        const RISKS = ['safe', 'medium', 'high'];
+        const RISK_COLORS = { safe: '#10b981', medium: '#0ea5e9', high: '#f43f5e' };
+        const GOAL = 100000;
+        let wealthChart, historyChart;
+        let currentUser = null;
+
+        const ICON_MAP = {
+            krypto: '₿', btc: '₿', eth: 'Ξ', immobilie: '🏠', haus: '🏠', aktie: '📈', trade: '📈', etf: '🌍', welt: '🌍', cash: '💵', geld: '💵', gold: '📀', silber: '📀'
+        };
+
+        themeBtn.onclick = () => {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            document.getElementById('sun-icon').classList.toggle('hidden', !isLight);
+            document.getElementById('moon-icon').classList.toggle('hidden', isLight);
+            document.getElementById('theme-text').innerText = isLight ? 'Light Mode' : 'Dark Mode';
+            updateChartsTheme(isLight);
+        };
+
+        function updateChartsTheme(isLight) {
+            const textColor = isLight ? '#0f172a' : '#ffffff';
+            const gridColor = isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
+            if(historyChart) {
+                historyChart.options.scales.x.ticks.color = textColor;
+                historyChart.options.scales.y.ticks.color = textColor;
+                historyChart.options.scales.y.grid.color = gridColor;
+                historyChart.update();
+            }
+        }
+
+        // Robuste Icon-Logik
+        function getIcon(text) {
+            if (!text) return '💰';
+            const normalized = text.toLowerCase().trim();
+            for (const [key, icon] of Object.entries(ICON_MAP)) {
+                if (normalized.includes(key)) return icon;
+            }
+            return '💰';
+        }
+
+        function initCharts() {
+            wealthChart = new Chart(document.getElementById('wealthChart').getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: COLORS, borderWidth: 0, cutout: '80%', borderRadius: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            historyChart = new Chart(document.getElementById('historyChart').getContext('2d'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Net Worth', data: [], borderColor: '#ff9500', backgroundColor: 'rgba(255, 149, 0, 0.1)', fill: true, tension: 0.4, borderWidth: 3 }] },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { font: { size: 9 }, callback: v => v/1000 + 'k' } }
+                    }
+                }
+            });
+        }
+
+        function createRow(desc = '', val = '', risk = 'medium') {
+            const div = document.createElement('div');
+            div.className = 'flex gap-3 items-center group animate-in fade-in slide-in-from-bottom-2 duration-300';
+            div.dataset.risk = risk;
+            
+            div.innerHTML = `
+                <div class="asset-icon-box shadow-sm">${getIcon(desc)}</div>
+                <div class="flex-grow flex gap-2 items-center">
+                    <input type="text" placeholder="Bezeichnung" value="${desc}" class="desc-in input-crystal flex-grow text-sm font-semibold">
+                    <div class="flex items-center gap-2 bg-black/10 dark:bg-white/5 p-2 rounded-xl border border-white/5">
+                        <div class="risk-dot" style="background: ${RISK_COLORS[risk]}" title="Klicken um Risiko zu ändern"></div>
+                        <input type="number" placeholder="0" value="${val}" class="val-in bg-transparent border-0 outline-none w-20 text-right font-bold text-orange-500 text-sm">
+                        <span class="text-[10px] font-bold opacity-30">€</span>
+                    </div>
+                </div>
+                <button class="del-btn opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-all">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            `;
+
+            const di = div.querySelector('.desc-in');
+            const vi = div.querySelector('.val-in');
+            const rd = div.querySelector('.risk-dot');
+            const iconBox = div.querySelector('.asset-icon-box');
+            
+            di.oninput = () => { 
+                iconBox.innerText = getIcon(di.value); 
+                updateUI(); 
+            };
+            vi.oninput = updateUI;
+            
+            rd.onclick = () => {
+                let currentIdx = RISKS.indexOf(div.dataset.risk);
+                let nextRisk = RISKS[(currentIdx + 1) % RISKS.length];
+                div.dataset.risk = nextRisk;
+                rd.style.background = RISK_COLORS[nextRisk];
+                updateUI();
+            };
+
+            div.querySelector('.del-btn').onclick = () => { div.remove(); updateUI(); };
+            assetList.appendChild(div);
+        }
+
+        function updateUI() {
+            const rows = document.querySelectorAll('#asset-list > div');
+            let total = 0;
+            const riskTotals = { safe: 0, medium: 0, high: 0 };
+            const chartData = [];
+
+            rows.forEach(row => {
+                const desc = row.querySelector('.desc-in').value;
+                const val = parseFloat(row.querySelector('.val-in').value) || 0;
+                const risk = row.dataset.risk;
+                if (val > 0) {
+                    total += val;
+                    riskTotals[risk] += val;
+                    chartData.push({ label: desc || 'Asset', val });
+                }
+            });
+
+            totalDisplay.innerText = total.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+            
+            const progress = Math.min((total / GOAL) * 100, 100);
+            goalPercentText.innerText = progress.toFixed(1) + '%';
+            goalBar.style.width = progress + '%';
+
+            const totalForRisk = Math.max(total, 1);
+            document.getElementById('alloc-safe').style.width = (riskTotals.safe / totalForRisk * 100) + '%';
+            document.getElementById('alloc-medium').style.width = (riskTotals.medium / totalForRisk * 100) + '%';
+            document.getElementById('alloc-high').style.width = (riskTotals.high / totalForRisk * 100) + '%';
+
+            wealthChart.data.labels = chartData.map(d => d.label);
+            wealthChart.data.datasets[0].data = chartData.map(d => d.val);
+            wealthChart.update();
+
+            chartLegend.innerHTML = '';
+            chartData.sort((a,b) => b.val - a.val).slice(0, 5).forEach((item) => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between text-[10px] py-1.5 border-b border-white/5 last:border-0';
+                div.innerHTML = `<span class="text-slate-500 font-bold">${item.label}</span><span class="font-black">${item.val.toLocaleString()} €</span>`;
+                chartLegend.appendChild(div);
+            });
+
+            syncText.innerText = "Änderungen erkannt";
+            syncText.className = "text-center text-[9px] font-bold text-orange-500 uppercase tracking-widest mt-4";
+        }
+
+        async function save() {
+            if (!currentUser) return;
+            saveBtn.disabled = true;
+            document.getElementById('btn-text').innerText = "Synchronisiere...";
+            vaultLogo.classList.add('syncing');
+
+            const assets = [];
+            document.querySelectorAll('#asset-list > div').forEach(row => {
+                const desc = row.querySelector('.desc-in').value;
+                const val = row.querySelector('.val-in').value;
+                const risk = row.dataset.risk;
+                if (desc || val) assets.push({ desc, val: val || 0, risk });
+            });
+
+            try {
+                const timestamp = Date.now();
+                const total = assets.reduce((sum, a) => sum + (parseFloat(a.val) || 0), 0);
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'vault', 'current'), { assets, lastUpdated: timestamp });
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'history', timestamp.toString()), { total, ts: timestamp });
+
+                syncText.innerText = "Synchronisiert";
+                syncText.className = "text-center text-[9px] font-bold text-slate-600 uppercase tracking-widest mt-4";
+                document.getElementById('btn-text').innerText = "Erfolgreich";
+                setTimeout(() => {
+                    saveBtn.disabled = false;
+                    document.getElementById('btn-text').innerText = "Tresor Synchronisieren";
+                    vaultLogo.classList.remove('syncing');
+                }, 1500);
+            } catch (e) {
+                saveBtn.disabled = false;
+                vaultLogo.classList.remove('syncing');
+            }
+        }
+
+        saveBtn.onclick = save;
+        document.getElementById('add-row').onclick = () => createRow();
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'vault', 'current'));
+                assetList.innerHTML = '';
+                if (snap.exists() && snap.data().assets) {
+                    snap.data().assets.forEach(a => createRow(a.desc, a.val, a.risk || 'medium'));
+                } else {
+                    createRow('Sparkonto', '10000', 'safe');
+                    createRow('Bitcoin', '2500', 'high');
+                }
+
+                const q = query(collection(db, 'artifacts', appId, 'users', user.uid, 'history'));
+                onSnapshot(q, (s) => {
+                    const points = s.docs.map(d => d.data()).sort((a,b) => a.ts - b.ts);
+                    historyChart.data.labels = points.map(p => new Date(p.ts).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'}));
+                    historyChart.data.datasets[0].data = points.map(p => p.total);
+                    historyChart.update();
+                }, (err) => {});
+                updateUI();
+            } else {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            }
+        });
+
+        initCharts();
+    </script>
+</body>
+</html>
